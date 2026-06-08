@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LinguaDetect Pro | ভাষা শনাক্তকারী</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Noto+Sans+Bengali:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/franc@6.1.0/franc.min.js"></script>
+
+    <style>
+        :root {
+            --bg: #09090f;
+            --surface: #10101a;
+            --surface2: #161624;
+            --border: rgba(255,255,255,0.06);
+            --border-glow: rgba(99,102,241,0.4);
+            --accent: #6366f1;
+            --accent2: #a78bfa;
+            --accent3: #22d3ee;
+            --text: #f1f0ff;
+            --text-muted: #7c7a9c;
+            --text-dim: #3d3b5c;
+            --success: #10b981;
+            --danger: #f43f5e;
+            --card-glow: 0 0 60px rgba(99,102,241,0.08);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Noto Sans Bengali', 'Syne', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── Ambient background ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 80% 50% at 20% 10%, rgba(99,102,241,0.12) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 40% at 80% 80%, rgba(167,139,250,0.08) 0%, transparent 55%),
+                radial-gradient(ellipse 40% 30% at 60% 40%, rgba(34,211,238,0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── Grid texture ── */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .page-wrap {
+            position: relative;
+            z-index: 1;
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 48px 20px 60px;
+        }
+
+        /* ── Header ── */
+        .header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: rgba(99,102,241,0.12);
+            border: 1px solid rgba(99,102,241,0.25);
+            border-radius: 100px;
+            padding: 5px 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--accent2);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 22px;
+        }
+
+        .badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--success);
+            box-shadow: 0 0 6px var(--success);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: clamp(32px, 6vw, 52px);
+            font-weight: 800;
+            line-height: 1.05;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #fff 30%, var(--accent2) 70%, var(--accent3) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 14px;
+        }
+
+        .tagline {
+            color: var(--text-muted);
+            font-size: 15px;
+            max-width: 480px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* ── Main Card ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 32px;
+            box-shadow: var(--card-glow), inset 0 1px 0 rgba(255,255,255,0.04);
+            transition: border-color 0.3s;
+        }
+
+        .card:focus-within {
+            border-color: rgba(99,102,241,0.3);
+        }
+
+        /* ── Textarea ── */
+        .input-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .input-label span {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background: var(--accent);
+            border-radius: 1px;
+        }
+
+        textarea {
+            width: 100%;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px 20px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14.5px;
+            color: var(--text);
+            resize: vertical;
+            min-height: 130px;
+            transition: all 0.25s;
+            line-height: 1.7;
+        }
+
+        textarea::placeholder { color: var(--text-dim); }
+
+        textarea:focus {
+            outline: none;
+            border-color: rgba(99,102,241,0.5);
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.1), inset 0 0 20px rgba(99,102,241,0.03);
+        }
+
+        /* ── Char count ── */
+        .char-info {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-dim);
+        }
+
+        /* ── Buttons ── */
+        .btn-row {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px 24px;
+            font-size: 14px;
+            font-weight: 700;
+            font-family: 'Syne', sans-serif;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            letter-spacing: 0.02em;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), #4f46e5);
+            color: #fff;
+            box-shadow: 0 4px 20px rgba(99,102,241,0.35);
+            flex: 3;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px rgba(99,102,241,0.5);
+        }
+
+        .btn-primary:active { transform: translateY(0); }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-clear {
+            background: var(--surface2);
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+            flex: 1;
+        }
+
+        .btn-clear:hover {
+            background: rgba(244, 63, 94, 0.1);
+            border-color: rgba(244, 63, 94, 0.3);
+            color: var(--danger);
+        }
+
+        /* ── Spinner ── */
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255,255,255,0.25);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── Result ── */
+        .result-wrap {
+            margin-top: 24px;
+            overflow: hidden;
+            max-height: 0;
+            opacity: 0;
+            transition: max-height 0.5s cubic-bezier(0.4,0,0.2,1), opacity 0.4s ease;
+        }
+
+        .result-wrap.show {
+            max-height: 400px;
+            opacity: 1;
+        }
+
+        .result-inner {
+            background: linear-gradient(135deg, rgba(99,102,241,0.08), rgba(167,139,250,0.05));
+            border: 1px solid rgba(99,102,241,0.2);
+            border-radius: 18px;
+            padding: 28px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .result-inner::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3));
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .lang-flag {
+            font-size: 52px;
+            line-height: 1;
+            filter: drop-shadow(0 4px 12px rgba(0,0,0,0.5));
+            animation: flagIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+        }
+
+        @keyframes flagIn {
+            from { transform: scale(0.4) rotate(-15deg); opacity: 0; }
+            to { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .lang-name {
+            font-family: 'Syne', sans-serif;
+            font-size: clamp(22px, 5vw, 34px);
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: -0.01em;
+            line-height: 1.1;
+            animation: slideUp 0.4s ease 0.1s both;
+        }
+
+        .lang-sub {
+            font-family: 'Noto Sans Bengali', sans-serif;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            animation: slideUp 0.4s ease 0.15s both;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(12px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .result-meta {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 18px;
+            animation: slideUp 0.4s ease 0.2s both;
+        }
+
+        .meta-chip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 100px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.05em;
+        }
+
+        .chip-code {
+            background: rgba(99,102,241,0.15);
+            border: 1px solid rgba(99,102,241,0.25);
+            color: var(--accent2);
+        }
+
+        .chip-confidence {
+            background: rgba(16,185,129,0.12);
+            border: 1px solid rgba(16,185,129,0.25);
+            color: var(--success);
+        }
+
+        .chip-fb {
+            background: rgba(34,211,238,0.1);
+            border: 1px solid rgba(34,211,238,0.2);
+            color: var(--accent3);
+        }
+
+        /* ── Examples ── */
+        .examples-section {
+            margin-top: 24px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 24px;
+        }
+
+        .ex-header {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--text-dim);
+            margin-bottom: 16px;
+        }
+
+        .examples-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .ex-chip {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 100px;
+            padding: 7px 14px;
+            font-size: 12.5px;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .ex-chip:hover {
+            background: rgba(99,102,241,0.12);
+            border-color: rgba(99,102,241,0.35);
+            color: var(--text);
+            transform: translateY(-1px);
+        }
+
+        /* ── Footer ── */
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-dim);
+            letter-spacing: 0.05em;
+        }
+
+        .footer strong {
+            color: var(--accent2);
+        }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--text-dim); border-radius: 3px; }
+    </style>
+</head>
+<body>
+<div class="page-wrap">
+
+    <!-- Header -->
+    <div class="header">
+        <div class="badge">LinguaDetect Pro · v2.0</div>
+        <h1>ভাষা শনাক্তকারী</h1>
+        <p class="tagline">৪০০+ ভাষা রিয়েল-টাইমে সনাক্ত করুন। ফেসবুক কোড বার্তার জন্য বিশেষভাবে অপ্টিমাইজড।</p>
+    </div>
+
+    <!-- Main Input Card -->
+    <div class="card">
+        <div class="input-label"><span></span> টেক্সট ইনপুট</div>
+        <textarea id="inputText" rows="5"
+            placeholder="যেমন: 09545 es tu código de Facebook&#10;অথবা: 09545 ist dein Facebook-Code&#10;অথবা: 09545 আপনার ফেসবুক কোড"></textarea>
+        <div class="char-info"><span id="charCount">0</span> অক্ষর</div>
+
+        <div class="btn-row">
+            <button class="btn btn-primary" id="detectBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                শনাক্ত করুন
+                <div class="spinner" id="spinner"></div>
+            </button>
+            <button class="btn btn-clear" id="clearBtn" title="সব মুছুন">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                ক্লিয়ার
+            </button>
+        </div>
+
+        <!-- Result -->
+        <div class="result-wrap" id="resultWrap">
+            <div class="result-inner">
+                <div class="result-grid">
+                    <div>
+                        <div class="lang-name" id="langName">—</div>
+                        <div class="lang-sub" id="langSub">—</div>
+                    </div>
+                    <div class="lang-flag" id="langFlag">🌐</div>
+                </div>
+                <div class="result-meta" id="resultMeta"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Examples -->
+    <div class="examples-section">
+        <div class="ex-header">// উদাহরণ — ক্লিক করে পরীক্ষা করুন</div>
+        <div class="examples-grid">
+            <div class="ex-chip" data-text="09545 es tu código de Facebook">🇪🇸 স্প্যানিশ</div>
+            <div class="ex-chip" data-text="09545 est ton code Facebook">🇫🇷 ফরাসি</div>
+            <div class="ex-chip" data-text="09545 è il tuo codice Facebook">🇮🇹 ইতালিয়ান</div>
+            <div class="ex-chip" data-text="09545 is je Facebook-code">🇳🇱 ডাচ</div>
+            <div class="ex-chip" data-text="09545 ist dein Facebook-Code">🇩🇪 জার্মান</div>
+            <div class="ex-chip" data-text="09545 é o seu código do Facebook">🇧🇷 পর্তুগিজ</div>
+            <div class="ex-chip" data-text="09545 to twój kod Facebook">🇵🇱 পোলিশ</div>
+            <div class="ex-chip" data-text="09545 আপনার ফেসবুক কোড">🇧🇩 বাংলা</div>
+            <div class="ex-chip" data-text="09545 是你的 Facebook 代码">🇨🇳 চীনা</div>
+            <div class="ex-chip" data-text="09545 رمز فیس بوک شماست">🇮🇷 ফার্সি</div>
+            <div class="ex-chip" data-text="09545 is your Facebook code">🇺🇸 ইংরেজি</div>
+            <div class="ex-chip" data-text="09545 adalah kode Facebook Anda">🇮🇩 ইন্দোনেশিয়ান</div>
+        </div>
+    </div>
+
+    <div class="footer">
+        Powered by <strong>franc</strong> · 400+ Languages · ফেসবুক সব ভাষা সমর্থিত
+    </div>
+</div>
+
+<script>
+    const languageMap = {
+        'spa': { name: 'Español', local: 'স্প্যানিশ', flag: '🇪🇸', fb: 'Español' },
+        'fra': { name: 'Français', local: 'ফরাসি', flag: '🇫🇷', fb: 'Français (France)' },
+        'ita': { name: 'Italiano', local: 'ইতালিয়ান', flag: '🇮🇹', fb: 'Italiano' },
+        'nld': { name: 'Nederlands', local: 'ডাচ', flag: '🇳🇱', fb: 'Nederlands' },
+        'deu': { name: 'Deutsch', local: 'জার্মান', flag: '🇩🇪', fb: 'Deutsch' },
+        'por': { name: 'Português', local: 'পর্তুগিজ', flag: '🇵🇹', fb: 'Português' },
+        'pol': { name: 'Polski', local: 'পোলিশ', flag: '🇵🇱', fb: 'Polski' },
+        'ben': { name: 'বাংলা', local: 'Bengali', flag: '🇧🇩', fb: 'বাংলা' },
+        'eng': { name: 'English', local: 'ইংরেজি', flag: '🇺🇸', fb: 'English (US)' },
+        'ara': { name: 'العربية', local: 'আরবি', flag: '🇸🇦', fb: 'العربية' },
+        'tur': { name: 'Türkçe', local: 'তুর্কি', flag: '🇹🇷', fb: 'Türkçe' },
+        'rus': { name: 'Русский', local: 'রুশ', flag: '🇷🇺', fb: 'Русский' },
+        'vie': { name: 'Tiếng Việt', local: 'ভিয়েতনামি', flag: '🇻🇳', fb: 'Tiếng Việt' },
+        'kor': { name: '한국어', local: 'কোরিয়ান', flag: '🇰🇷', fb: '한국어' },
+        'jpn': { name: '日本語', local: 'জাপানি', flag: '🇯🇵', fb: '日本語' },
+        'tha': { name: 'ไทย', local: 'থাই', flag: '🇹🇭', fb: 'ไทย' },
+        'zho': { name: '中文', local: 'চীনা', flag: '🇨🇳', fb: '中文(简体)' },
+        'hin': { name: 'हिन्दी', local: 'হিন্দি', flag: '🇮🇳', fb: 'हिन्दी' },
+        'ind': { name: 'Bahasa Indonesia', local: 'ইন্দোনেশিয়ান', flag: '🇮🇩', fb: 'Bahasa Indonesia' },
+        'msa': { name: 'Bahasa Melayu', local: 'মালয়', flag: '🇲🇾', fb: 'Bahasa Melayu' },
+        'tgl': { name: 'Filipino', local: 'ফিলিপিনো', flag: '🇵🇭', fb: 'Filipino' },
+        'hun': { name: 'Magyar', local: 'হাঙ্গেরিয়ান', flag: '🇭🇺', fb: 'Magyar' },
+        'ron': { name: 'Română', local: 'রোমানিয়ান', flag: '🇷🇴', fb: 'Română' },
+        'ukr': { name: 'Українська', local: 'ইউক্রেনিয়ান', flag: '🇺🇦', fb: 'Українська' },
+        'ell': { name: 'Ελληνικά', local: 'গ্রিক', flag: '🇬🇷', fb: 'Ελληνικά' },
+        'swe': { name: 'Svenska', local: 'সুইডিশ', flag: '🇸🇪', fb: 'Svenska' },
+        'nor': { name: 'Norsk', local: 'নরওয়েজিয়ান', flag: '🇳🇴', fb: 'Norsk' },
+        'dan': { name: 'Dansk', local: 'ড্যানিশ', flag: '🇩🇰', fb: 'Dansk' },
+        'fin': { name: 'Suomi', local: 'ফিনিশ', flag: '🇫🇮', fb: 'Suomi' },
+        'ces': { name: 'Čeština', local: 'চেক', flag: '🇨🇿', fb: 'Čeština' },
+        'slk': { name: 'Slovenčina', local: 'স্লোভাক', flag: '🇸🇰', fb: 'Slovenčina' },
+        'hrv': { name: 'Hrvatski', local: 'ক্রোয়েশিয়ান', flag: '🇭🇷', fb: 'Hrvatski' },
+        'bul': { name: 'Български', local: 'বুলগেরিয়ান', flag: '🇧🇬', fb: 'Български' },
+        'afr': { name: 'Afrikaans', local: 'আফ্রিকান্স', flag: '🇿🇦', fb: 'Afrikaans' },
+        'swa': { name: 'Kiswahili', local: 'সোয়াহিলি', flag: '🇹🇿', fb: 'Kiswahili' },
+        'per': { name: 'فارسی', local: 'ফার্সি', flag: '🇮🇷', fb: 'فارسی' },
+        'fas': { name: 'فارسی', local: 'ফার্সি', flag: '🇮🇷', fb: 'فارسی' },
+    };
+
+    function keywordBoost(text, detected) {
+        const t = text.toLowerCase();
+        if (t.includes("è il tuo codice") || t.includes("codice facebook")) return 'ita';
+        if (t.includes("est ton code") || t.includes("votre code facebook")) return 'fra';
+        if (t.includes("is je facebook-code") || t.includes("uw facebook-code")) return 'nld';
+        if (t.includes("ist dein facebook-code") || t.includes("ihr facebook-code")) return 'deu';
+        if (t.includes("é o seu código") || t.includes("código do facebook")) return 'por';
+        if (t.includes("to twój kod") || t.includes("kod facebook")) return 'pol';
+        if (t.includes("es tu código") || t.includes("tu código de facebook")) return 'spa';
+        if (t.includes("adalah kode facebook") || t.includes("kode facebook anda")) return 'ind';
+        if (/[\u0980-\u09FF]/.test(text)) return 'ben';
+        if (/[\u0E00-\u0E7F]/.test(text)) return 'tha';
+        if (/[\u0600-\u06FF]/.test(text)) {
+            if (/[\u0600-\u0650]/.test(text) && !text.includes('ی') && !text.includes('گ')) return 'ara';
+            return 'per';
+        }
+        if (/[\uAC00-\uD7AF]/.test(text)) return 'kor';
+        if (/[\u3040-\u30FF]/.test(text)) return 'jpn';
+        if (/[\u4E00-\u9FFF]/.test(text) && !/[\u3040-\u30FF\uAC00-\uD7AF]/.test(text)) return 'zho';
+        if (/[\u0400-\u04FF]/.test(text)) {
+            if (text.includes('ї') || text.includes('є') || text.includes('і')) return 'ukr';
+            return 'rus';
+        }
+        return detected;
+    }
+
+    const inputEl = document.getElementById('inputText');
+    const detectBtn = document.getElementById('detectBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const charCount = document.getElementById('charCount');
+    const resultWrap = document.getElementById('resultWrap');
+    const spinner = document.getElementById('spinner');
+
+    // Char count
+    inputEl.addEventListener('input', () => {
+        charCount.textContent = inputEl.value.length;
+    });
+
+    // Clear button
+    clearBtn.addEventListener('click', () => {
+        inputEl.value = '';
+        charCount.textContent = '0';
+        resultWrap.classList.remove('show');
+        inputEl.focus();
+    });
+
+    // Detect
+    detectBtn.addEventListener('click', () => {
+        const text = inputEl.value.trim();
+        if (!text) {
+            inputEl.focus();
+            inputEl.style.borderColor = 'rgba(244,63,94,0.5)';
+            setTimeout(() => inputEl.style.borderColor = '', 1200);
+            return;
+        }
+
+        detectBtn.disabled = true;
+        spinner.style.display = 'block';
+        resultWrap.classList.remove('show');
+
+        setTimeout(() => {
+            try {
+                let detected = 'eng';
+                let method = 'franc লাইব্রেরি';
+                let confidence = 'মাঝারি';
+
+                if (typeof franc !== 'undefined') {
+                    const results = franc.all(text, { minLength: 3 });
+                    if (results && results.length > 0 && results[0][0] !== 'und') {
+                        detected = results[0][0];
+                        const score = results[0][1];
+                        confidence = score > 0.7 ? 'উচ্চ' : score > 0.4 ? 'মাঝারি' : 'কম';
+                    }
+                }
+
+                const boosted = keywordBoost(text, detected);
+                if (boosted !== detected) {
+                    detected = boosted;
+                    method = 'কীওয়ার্ড ম্যাচিং';
+                    confidence = 'খুব উচ্চ';
+                }
+
+                const info = languageMap[detected] || { name: 'Unknown', local: 'অজানা ভাষা', flag: '🌐', fb: 'Other' };
+
+                document.getElementById('langName').textContent = `${info.name}`;
+                document.getElementById('langSub').textContent = `${info.local} · ফেসবুক: ${info.fb}`;
+                document.getElementById('langFlag').textContent = info.flag;
+
+                const metaEl = document.getElementById('resultMeta');
+                metaEl.innerHTML = `
+                    <div class="meta-chip chip-code">ISO: ${detected.toUpperCase()}</div>
+                    <div class="meta-chip chip-confidence">✓ নির্ভুলতা: ${confidence}</div>
+                    <div class="meta-chip chip-fb">📘 FB: ${info.fb}</div>
+                    ${text.toLowerCase().includes('facebook') ? '<div class="meta-chip chip-code">🔐 Facebook Code</div>' : ''}
+                `;
+
+                resultWrap.classList.add('show');
+            } catch (e) {
+                document.getElementById('langName').textContent = 'সমস্যা হয়েছে';
+                document.getElementById('langSub').textContent = 'আবার চেষ্টা করুন';
+                document.getElementById('langFlag').textContent = '⚠️';
+                document.getElementById('resultMeta').innerHTML = '';
+                resultWrap.classList.add('show');
+            } finally {
+                detectBtn.disabled = false;
+                spinner.style.display = 'none';
+            }
+        }, 150);
+    });
+
+    // Example chips
+    document.querySelectorAll('.ex-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+            inputEl.value = chip.dataset.text;
+            charCount.textContent = chip.dataset.text.length;
+            detectBtn.click();
+        });
+    });
+
+    // Enter key shortcut
+    inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.ctrlKey) detectBtn.click();
+    });
+</script>
+</body>
+</html>
